@@ -6,7 +6,7 @@ import {
   type HousePair,
 } from "@/lib/sport/backdrop";
 
-/** Opens a sport's hall backdrop; the pair of houses is picked on the backdrop. */
+/** Loads a sport's backdrop into Preview on the display control page. */
 export function BackdropLinks({ pair }: { pair: HousePair }) {
   return (
     <Panel className="mt-4" title="Backdrop · ฉากก่อนแข่ง">
@@ -14,8 +14,7 @@ export function BackdropLinks({ pair }: { pair: HousePair }) {
         {BACKDROP_EVENTS.map((e) => (
           <li key={e.id}>
             <Link
-              href={`/scoreboard/backdrop/${e.id}${pairQuery(pair)}`}
-              target="_blank"
+              href={`/console/display${pairQuery(pair)}&scene=${e.id}`}
               className="hover:border-sky hover:bg-sky-soft flex h-full flex-col rounded-xl border border-gray-200 px-4 py-3 transition-colors"
             >
               <span className="text-marine text-[15px] font-semibold">

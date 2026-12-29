@@ -38,7 +38,7 @@ const NAV = [
   {
     href: "/console/display",
     en: "Display",
-    th: "จอสกอร์บอร์ด",
+    th: "ควบคุมจอ เลือกฉาก",
     icon: (
       <>
         <rect x="3" y="4" width="18" height="13" rx="2" />

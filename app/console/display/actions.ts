@@ -3,26 +3,44 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth";
-import { DISPLAY_MODE_KEY, isDisplayMode } from "@/lib/sport/displayMode";
+import { getAdminActiveMatch } from "@/lib/queries/matches";
+import {
+  BOARD_CONFIG_KEY,
+  boardConfigValue,
+  parseScene,
+  parseTransition,
+} from "@/lib/sport/scene";
 
-/** Flip the hall board between the live match and the holding screen. */
-export async function setDisplayMode(formData: FormData): Promise<void> {
+// Same deviation as MatchActionResult: called from a client control surface
+// that has to show the outcome in place.
+export type SendResult = { ok: true } | { ok: false; error: string };
+
+/** Put a scene on air. The board plays the transition when it picks this up. */
+export async function sendToBoard(
+  sceneInput: unknown,
+  transitionInput: unknown,
+): Promise<SendResult> {
   const admin = await requireAdmin();
-  const mode = String(formData.get("mode") ?? "");
-  if (!isDisplayMode(mode)) return;
+  const scene = parseScene(sceneInput);
+  const transition = parseTransition(transitionInput);
+  if (!scene || !transition) return { ok: false, error: "ฉากนี้ตั้งค่าไม่ครบ" };
+  if (scene.kind === "match" && !(await getAdminActiveMatch())) {
+    return { ok: false, error: "ยังไม่มีการแข่งขันเปิดอยู่" };
+  }
 
   const db = await createClient();
   const { error } = await db.from("site_config").upsert(
     {
-      key: DISPLAY_MODE_KEY,
-      value: { mode },
+      key: BOARD_CONFIG_KEY,
+      value: boardConfigValue({ scene, transition }),
       updated_by_admin_id: admin.id,
       updated_at: new Date().toISOString(),
     },
     { onConflict: "key" },
   );
-  if (error) throw new Error(error.message);
+  if (error) return { ok: false, error: error.message };
 
   revalidatePath("/scoreboard");
   revalidatePath("/console/display");
+  return { ok: true };
 }

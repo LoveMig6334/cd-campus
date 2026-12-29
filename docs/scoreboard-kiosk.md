@@ -39,13 +39,22 @@ mid-match), add this flag to the launch command:
 Run a quick check before the first match: press a Sound button on the
 console and confirm the sound comes from the hall speakers.
 
-## Switching what the board shows
+## Choosing what the board shows
 
-In the admin console (`/console/display`) you can flip the board between
-the current match and the Sports Day main screen ("การแข่งขันกีฬาสี"). This
-only changes the presentation — the match keeps its score and clock, so you
-can switch back at any time. The flag lives in `site_config.scoreboard_display`
-and the kiosk picks it up over Realtime.
+`/console/display` works like OBS. Pick a scene, adjust it in **Preview**,
+choose a transition, then press **ยืนยัน ส่งขึ้นจอ**. Only then does the hall
+screen change; **On air** shows what the hall is seeing.
+
+- **หน้า Idle** — the Sports Day main screen ("การแข่งขันกีฬาสี").
+- **กีฬาทั่วไป** — follows the open match. The dot is grey (Inactive) until a
+  match exists, and the scene can't be sent before then. When the match ends
+  the result holds for 30 s and the board rests on the main screen.
+- **Closing-day sports** — one backdrop per sport. Set which house plays which
+  first; the board shows only those two.
+
+Scenes only change the presentation: a match keeps its score and clock. The
+choice lives in `site_config.scoreboard_display` and the kiosk picks it up over
+Realtime. Transitions play even if the machine has Reduce Motion turned on.
 
 ## Machine settings
 

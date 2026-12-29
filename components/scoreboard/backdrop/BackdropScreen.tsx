@@ -55,7 +55,7 @@ export function BackdropScreen({
   }
 
   return (
-    <main className="relative h-dvh w-screen overflow-hidden">
+    <main className="bd-calm relative h-dvh w-screen overflow-hidden">
       <BackdropArt event={event} pair={pair} />
       <Link
         href={`/scoreboard/backdrop${pairQuery(pair)}`}

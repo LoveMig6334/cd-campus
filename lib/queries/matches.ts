@@ -8,10 +8,10 @@ import {
   type TeamKey,
 } from "@/lib/sport/rules";
 import {
-  DISPLAY_MODE_KEY,
-  parseDisplayMode,
-  type DisplayMode,
-} from "@/lib/sport/displayMode";
+  BOARD_CONFIG_KEY,
+  parseBoardConfig,
+  type BoardConfig,
+} from "@/lib/sport/scene";
 import type { DB } from "./util";
 import { dayRange, houseKeyFromId } from "./util";
 
@@ -253,14 +253,14 @@ export async function getMatchHistory(filters?: {
   return (data ?? []).map(mapMatchRow);
 }
 
-/** Hall-board mode; a missing row (migration not yet applied) means "match". */
-export async function getDisplayMode(): Promise<DisplayMode> {
+/** The scene on air; a missing row means "follow the match". */
+export async function getBoardConfig(): Promise<BoardConfig> {
   const db = await createClient();
   const { data, error } = await db
     .from("site_config")
     .select("value")
-    .eq("key", DISPLAY_MODE_KEY)
+    .eq("key", BOARD_CONFIG_KEY)
     .maybeSingle();
-  if (error) throw new Error(`getDisplayMode: ${error.message}`);
-  return parseDisplayMode(data?.value);
+  if (error) throw new Error(`getBoardConfig: ${error.message}`);
+  return parseBoardConfig(data?.value);
 }

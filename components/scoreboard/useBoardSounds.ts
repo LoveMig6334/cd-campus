@@ -29,12 +29,14 @@ async function prime(map: AudioMap): Promise<boolean> {
  * Preloads the hall-board sounds and plays them on the kiosk machine.
  * Browsers block audio until the page has seen a user gesture; `unlocked`
  * is false until the priming play succeeds (on load, or on the first tap).
+ * Disabled, it loads and plays nothing.
  */
-export function useBoardSounds() {
+export function useBoardSounds(enabled = true) {
   const audioRef = useRef<AudioMap>({});
   const [unlocked, setUnlocked] = useState(true);
 
   useEffect(() => {
+    if (!enabled) return;
     const map: AudioMap = {};
     for (const s of BOARD_SOUNDS) {
       const el = new Audio(`/audio/${encodeURIComponent(s.file)}`);
@@ -66,7 +68,7 @@ export function useBoardSounds() {
       for (const el of Object.values(map)) el?.pause();
       audioRef.current = {};
     };
-  }, []);
+  }, [enabled]);
 
   const play = useCallback((id: BoardSoundId) => {
     const el = audioRef.current[id];
