@@ -31,17 +31,20 @@ import { SPORTS } from "@/lib/sport/rules";
 import {
   FADE,
   isMatchOpen,
+  isRest,
   sceneKey,
   type BoardConfig,
+  type RestScene,
   type Scene,
   type Transition,
 } from "@/lib/sport/scene";
 import { cn } from "@/lib/cn";
 import { BoardMonitor } from "@/components/console/BoardMonitor";
 import { Badge, Button, HouseDot, Panel } from "@/components/console/ui";
+import { ClosingArt } from "@/components/scoreboard/backdrop/ClosingScreen";
 import { BackdropArt } from "@/components/scoreboard/backdrop/BackdropArt";
 
-type Choice = "idle" | "match" | BackdropId;
+type Choice = Exclude<Scene["kind"], "backdrop"> | BackdropId;
 
 const TRANSITIONS: { kind: Transition["kind"]; en: string; th: string }[] = [
   { kind: "cut", en: "Cut", th: "ตัดทันที" },
@@ -60,6 +63,11 @@ const STATUS_TH: Partial<Record<MatchView["status"], string>> = {
   paused: "พักการแข่งขัน",
 };
 
+const REST_TH: Record<RestScene["kind"], string> = {
+  idle: "Idle ปกติ",
+  closing: "Idle ปิดกีฬาสี",
+};
+
 const choiceOf = (scene: Scene): Choice =>
   scene.kind === "backdrop" ? scene.event : scene.kind;
 
@@ -69,7 +77,7 @@ const eventName = (id: BackdropId) => {
 };
 
 function sceneName(scene: Scene): string {
-  if (scene.kind === "idle") return "หน้า Idle";
+  if (isRest(scene)) return REST_TH[scene.kind];
   if (scene.kind === "match") return "กีฬาทั่วไป";
   const { a, b } = scene.pair;
   return `${eventName(scene.event)} · ${HOUSE_TH[a]} พบ ${HOUSE_TH[b]}`;
@@ -98,12 +106,16 @@ export function DisplayStudio({
 
   const pairFor = (id: BackdropId) => pairs[id] ?? DEFAULT_PAIR;
   const draft: Scene =
-    choice === "idle" || choice === "match"
+    choice === "idle" || choice === "closing" || choice === "match"
       ? { kind: choice }
       : { kind: "backdrop", event: choice, pair: pairFor(choice) };
   const draftKey = sceneKey(draft);
   const onAirKey = sceneKey(board.scene);
   const matchOpen = isMatchOpen(match);
+  /** What the board would really draw: a match scene without a match rests. */
+  const drawn = (scene: Scene) =>
+    scene.kind === "match" && !matchOpen ? board.rest : scene;
+  const drawnKey = sceneKey(drawn(draft));
   const onAir = draftKey === onAirKey;
   const blocked = draft.kind === "match" && !matchOpen;
 
@@ -123,7 +135,11 @@ export function DisplayStudio({
   }, []);
 
   function show(rehearse?: PreviewShow["rehearse"]) {
-    const msg: PreviewShow = { type: PREVIEW_SHOW, scene: draft, rehearse };
+    const msg: PreviewShow = {
+      type: PREVIEW_SHOW,
+      scene: drawn(draft),
+      rehearse,
+    };
     previewRef.current?.contentWindow?.postMessage(msg, window.location.origin);
   }
   const showRef = useRef(show);
@@ -132,7 +148,7 @@ export function DisplayStudio({
   });
   useEffect(() => {
     if (previewReady) showRef.current();
-  }, [previewReady, draftKey]);
+  }, [previewReady, drawnKey]);
 
   function send(scene: Scene, how: Transition) {
     setError(null);
@@ -148,7 +164,7 @@ export function DisplayStudio({
 
   const programLabel =
     board.scene.kind === "match" && !matchOpen
-      ? "กีฬาทั่วไป (ไม่มีแมตช์ แสดงหน้า Idle)"
+      ? `กีฬาทั่วไป (ไม่มีแมตช์ แสดง ${REST_TH[board.rest.kind]})`
       : sceneName(board.scene);
 
   return (
@@ -195,7 +211,7 @@ export function DisplayStudio({
           <Button
             variant="ghost"
             disabled={onAir || blocked}
-            onClick={() => show({ from: board.scene, transition })}
+            onClick={() => show({ from: drawn(board.scene), transition })}
           >
             ลองดูใน Preview
           </Button>
@@ -229,13 +245,24 @@ export function DisplayStudio({
         <Panel title="Scenes · ฉากทั้งหมด">
           <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
             <SceneCard
-              name="หน้า Idle"
+              name={REST_TH.idle}
               note="การแข่งขันกีฬาสี"
               selected={choice === "idle"}
               live={onAirKey === "idle"}
               onSelect={() => setChoice("idle")}
             >
               <IdleThumb />
+            </SceneCard>
+            <SceneCard
+              name={REST_TH.closing}
+              note="การแข่งขันปิดกีฬาสี"
+              selected={choice === "closing"}
+              live={onAirKey === "closing"}
+              onSelect={() => setChoice("closing")}
+            >
+              <span className="bd-still block h-full">
+                <ClosingArt />
+              </span>
             </SceneCard>
             <SceneCard
               name="กีฬาทั่วไป"
@@ -280,7 +307,7 @@ export function DisplayStudio({
           </div>
         </Panel>
 
-        <Panel title={`Settings · ตั้งค่า${sceneTitle(draft)}`}>
+        <Panel title={`Settings · ตั้งค่า ${sceneTitle(draft)}`}>
           {draft.kind === "backdrop" ? (
             <PairSettings
               pair={draft.pair}
@@ -291,20 +318,17 @@ export function DisplayStudio({
               match={matchOpen ? match : null}
               board={board}
               pending={pending}
-              onFade={(kind) =>
-                send(
-                  { kind },
-                  {
-                    ...FADE,
-                    ms: transition.kind === "cut" ? FADE.ms : transition.ms,
-                  },
-                )
+              onFade={(scene) =>
+                send(scene, {
+                  ...FADE,
+                  ms: transition.kind === "cut" ? FADE.ms : transition.ms,
+                })
               }
             />
           ) : (
             <p className="text-[14px] text-gray-600">
               หน้าพักจอ มีชื่องาน สีทั้ง 4 และนาฬิกา ฉากนี้ไม่มีค่าให้ปรับ
-              ส่งขึ้นจอได้เลย
+              ส่งขึ้นจอได้เลย เมื่อแมตช์จบ จอจะกลับมาที่หน้า Idle ที่ส่งล่าสุด
             </p>
           )}
         </Panel>
@@ -318,7 +342,7 @@ const sceneTitle = (scene: Scene) =>
     ? eventName(scene.event)
     : scene.kind === "match"
       ? "กีฬาทั่วไป"
-      : "หน้า Idle";
+      : REST_TH[scene.kind];
 
 function Toggle({
   on,
@@ -505,7 +529,7 @@ function MatchSettings({
   match: MatchView | null;
   board: BoardConfig;
   pending: boolean;
-  onFade: (kind: "match" | "idle") => void;
+  onFade: (scene: Scene) => void;
 }) {
   if (!match) {
     return (
@@ -541,16 +565,16 @@ function MatchSettings({
       <div className="grid gap-2">
         <Button
           disabled={pending || board.scene.kind === "match"}
-          onClick={() => onFade("match")}
+          onClick={() => onFade({ kind: "match" })}
         >
           Fade เข้าหน้าการแข่งขัน
         </Button>
         <Button
           variant="ghost"
-          disabled={pending || board.scene.kind === "idle"}
-          onClick={() => onFade("idle")}
+          disabled={pending || isRest(board.scene)}
+          onClick={() => onFade(board.rest)}
         >
-          Fade เข้าหน้า Idle
+          Fade เข้า {REST_TH[board.rest.kind]}
         </Button>
       </div>
       <p className="text-[13px] text-gray-500">

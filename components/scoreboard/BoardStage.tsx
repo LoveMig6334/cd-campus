@@ -22,6 +22,7 @@ import { cn } from "@/lib/cn";
 import { BackdropArt } from "@/components/scoreboard/backdrop/BackdropArt";
 import { HousePlate } from "@/components/scoreboard/backdrop/HousePlate";
 import { BasketballBoard } from "@/components/scoreboard/BasketballBoard";
+import { ClosingScreen } from "@/components/scoreboard/backdrop/ClosingScreen";
 import { IdleScreen, MatchScreen } from "@/components/scoreboard/screens";
 
 type Layer = {
@@ -165,6 +166,7 @@ function SceneView({
       <MatchScreen match={match} now={now} />
     );
   }
+  if (scene.kind === "closing") return <ClosingScreen now={now} />;
   return <IdleScreen now={now} />;
 }
 

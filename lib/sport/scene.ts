@@ -2,6 +2,9 @@ import { findBackdrop, HOUSE_ORDER, type HousePair } from "./backdrop";
 import type { BackdropId } from "./backdrop";
 import type { House, MatchView } from "@/lib/types";
 
+/** Holding screens: the everyday one and the closing-day one. */
+export type RestScene = { kind: "idle" } | { kind: "closing" };
+
 /**
  * What the hall board (/scoreboard) shows, and how it got there. Chosen in
  * /console/display and persisted in site_config under `scoreboard_display`.
@@ -9,7 +12,7 @@ import type { House, MatchView } from "@/lib/types";
  * whichever match is open.
  */
 export type Scene =
-  | { kind: "idle" }
+  | RestScene
   | { kind: "match" }
   | { kind: "backdrop"; event: BackdropId; pair: HousePair };
 
@@ -21,7 +24,12 @@ export type Transition = {
   ms: (typeof TRANSITION_SPEEDS)[number];
 };
 
-export type BoardConfig = { scene: Scene; transition: Transition };
+export type BoardConfig = {
+  scene: Scene;
+  transition: Transition;
+  /** Holding screen used when no match is left to follow: the last one sent. */
+  rest: RestScene;
+};
 
 export const BOARD_CONFIG_KEY = "scoreboard_display";
 export const FADE: Transition = { kind: "fade", ms: 800 };
@@ -38,7 +46,9 @@ const isHouse = (v: unknown): v is House => HOUSE_ORDER.includes(v as House);
 export function parseScene(value: unknown): Scene | null {
   const v = fields(value);
   if (!v) return null;
-  if (v.kind === "idle" || v.kind === "match") return { kind: v.kind };
+  if (v.kind === "idle" || v.kind === "closing" || v.kind === "match") {
+    return { kind: v.kind };
+  }
   if (v.kind !== "backdrop" || typeof v.event !== "string") return null;
   const event = findBackdrop(v.event);
   const pair = fields(v.pair);
@@ -58,23 +68,32 @@ export function parseTransition(value: unknown): Transition | null {
   return kind && ms ? { kind, ms } : null;
 }
 
+export function isRest(scene: Scene): scene is RestScene {
+  return scene.kind === "idle" || scene.kind === "closing";
+}
+
 /** Rows written before scenes existed hold only `{ mode: "match" | "idle" }`. */
 export function parseBoardConfig(value: unknown): BoardConfig {
   const v = fields(value);
+  const scene = parseScene(v?.scene) ?? {
+    kind: v?.mode === "idle" ? "idle" : "match",
+  };
   return {
-    scene: parseScene(v?.scene) ?? {
-      kind: v?.mode === "idle" ? "idle" : "match",
-    },
+    scene,
     transition: parseTransition(v?.transition) ?? FADE,
+    rest: isRest(scene)
+      ? scene
+      : { kind: v?.rest === "closing" ? "closing" : "idle" },
   };
 }
 
-/** `mode` is kept so a kiosk still running the previous build stays sensible. */
-export function boardConfigValue({ scene, transition }: BoardConfig) {
+/** `mode` is kept so a kiosk still running an older build stays sensible. */
+export function boardConfigValue({ scene, transition, rest }: BoardConfig) {
   return {
     mode: scene.kind === "match" ? "match" : "idle",
     scene,
     transition,
+    rest: rest.kind,
   };
 }
 

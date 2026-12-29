@@ -3,10 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth";
-import { getAdminActiveMatch } from "@/lib/queries/matches";
+import { getAdminActiveMatch, getBoardConfig } from "@/lib/queries/matches";
 import {
   BOARD_CONFIG_KEY,
   boardConfigValue,
+  isRest,
   parseScene,
   parseTransition,
 } from "@/lib/sport/scene";
@@ -28,11 +29,13 @@ export async function sendToBoard(
     return { ok: false, error: "ยังไม่มีการแข่งขันเปิดอยู่" };
   }
 
+  // The last holding screen sent is where the board rests after a match.
+  const rest = isRest(scene) ? scene : (await getBoardConfig()).rest;
   const db = await createClient();
   const { error } = await db.from("site_config").upsert(
     {
       key: BOARD_CONFIG_KEY,
-      value: boardConfigValue({ scene, transition }),
+      value: boardConfigValue({ scene, transition, rest }),
       updated_by_admin_id: admin.id,
       updated_at: new Date().toISOString(),
     },

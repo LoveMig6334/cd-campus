@@ -45,10 +45,13 @@ console and confirm the sound comes from the hall speakers.
 choose a transition, then press **ยืนยัน ส่งขึ้นจอ**. Only then does the hall
 screen change; **On air** shows what the hall is seeing.
 
-- **หน้า Idle** — the Sports Day main screen ("การแข่งขันกีฬาสี").
+- **Idle ปกติ** — the Sports Day main screen ("การแข่งขันกีฬาสี").
+- **Idle ปิดกีฬาสี** — the closing-day screen ("การแข่งขันปิดกีฬาสี"): four
+  house corners with athletes moving the whole time. After a match the board
+  rests on whichever Idle screen was sent last.
 - **กีฬาทั่วไป** — follows the open match. The dot is grey (Inactive) until a
   match exists, and the scene can't be sent before then. When the match ends
-  the result holds for 30 s and the board rests on the main screen.
+  the result holds for 30 s and the board rests on the Idle screen.
 - **Closing-day sports** — one backdrop per sport. Set which house plays which
   first; the board shows only those two.
 

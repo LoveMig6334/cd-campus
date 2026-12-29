@@ -369,6 +369,84 @@
     transform: translateY(102px);
   }
 }
+/* Closing-day holding screen (ClosingScreen). */
+.cl-wander {
+  animation: cl-wander 4.4s ease-in-out infinite alternate;
+}
+.cl-hula {
+  animation: cl-hula 0.9s ease-in-out infinite alternate;
+}
+.cl-tug {
+  animation: cl-tug 3.4s ease-in-out infinite alternate;
+}
+.cl-surge {
+  animation: cl-surge 5s ease-in-out infinite alternate;
+}
+.cl-frame {
+  animation: cl-frame 0.44s step-end infinite;
+}
+.cl-track {
+  animation: cl-track 0.42s linear infinite;
+}
+.cl-pulse {
+  animation: cl-pulse 0.9s ease-in-out infinite alternate;
+}
+@keyframes cl-wander {
+  from {
+    transform: translateX(-46px);
+  }
+  to {
+    transform: translateX(70px);
+  }
+}
+@keyframes cl-hula {
+  from {
+    transform: translate(-16px, -6px) rotate(-14deg);
+  }
+  to {
+    transform: translate(16px, -6px) rotate(14deg);
+  }
+}
+@keyframes cl-tug {
+  from {
+    transform: translateX(-84px);
+  }
+  to {
+    transform: translateX(84px);
+  }
+}
+/* Runners are drawn at half scale, so this is ±260 px on the stage. */
+@keyframes cl-surge {
+  from {
+    transform: translateX(-520px);
+  }
+  to {
+    transform: translateX(520px);
+  }
+}
+@keyframes cl-frame {
+  0% {
+    opacity: 1;
+  }
+  25%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes cl-track {
+  to {
+    transform: translateX(-200px);
+  }
+}
+@keyframes cl-pulse {
+  from {
+    transform: scale(0.97) rotate(-1deg);
+  }
+  to {
+    transform: scale(1.03) rotate(1.5deg);
+  }
+}
+
 /* Personal viewing (/scoreboard/backdrop) honours the reduced-motion setting.
    The hall board doesn't: its machine's OS setting must not kill a transition
    the operator sent. */

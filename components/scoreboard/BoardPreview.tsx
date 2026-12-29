@@ -3,7 +3,12 @@
 import { useEffect, useState } from "react";
 import type { MatchView } from "@/lib/types";
 import { parsePreviewShow, PREVIEW_READY } from "@/lib/sport/previewMessage";
-import { isMatchOpen, sceneKey, type BoardConfig } from "@/lib/sport/scene";
+import {
+  isMatchOpen,
+  sceneKey,
+  type Scene,
+  type Transition,
+} from "@/lib/sport/scene";
 import { BoardStage } from "@/components/scoreboard/BoardStage";
 
 const CUT = { kind: "cut", ms: 400 } as const;
@@ -18,7 +23,10 @@ export function BoardPreview({
   serverNow: number;
 }) {
   const [now, setNow] = useState(serverNow);
-  const [board, setBoard] = useState<BoardConfig>({
+  const [board, setBoard] = useState<{
+    scene: Scene;
+    transition: Transition;
+  }>({
     scene: { kind: "idle" },
     transition: CUT,
   });

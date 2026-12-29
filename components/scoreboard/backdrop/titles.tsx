@@ -4,7 +4,7 @@ import { INK, PAPER, YELLOW } from "@/components/scoreboard/backdrop/Kid";
 /* Lettering is part of each sport's artwork: it charges, chases, strains,
    curves or bounces the way the game does. */
 
-function Word({
+export function Word({
   text,
   size,
   x = 0,

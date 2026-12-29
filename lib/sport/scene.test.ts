@@ -16,8 +16,9 @@ const backdrop = {
 } as const;
 
 describe("parseScene", () => {
-  it("accepts the three kinds of scene", () => {
+  it("accepts every kind of scene", () => {
     expect(parseScene({ kind: "idle" })).toEqual({ kind: "idle" });
+    expect(parseScene({ kind: "closing" })).toEqual({ kind: "closing" });
     expect(parseScene({ kind: "match" })).toEqual({ kind: "match" });
     expect(parseScene(backdrop)).toEqual(backdrop);
   });
@@ -56,6 +57,7 @@ describe("parseBoardConfig", () => {
     const config: BoardConfig = {
       scene: backdrop,
       transition: { kind: "slide", ms: 1400 },
+      rest: { kind: "closing" },
     };
     expect(parseBoardConfig(boardConfigValue(config))).toEqual(config);
   });
@@ -72,14 +74,25 @@ describe("parseBoardConfig", () => {
       expect(parseBoardConfig(v)).toEqual({
         scene: { kind: "match" },
         transition: FADE,
+        rest: { kind: "idle" },
       });
     }
   });
 
+  it("rests on the holding screen that is on air", () => {
+    expect(
+      parseBoardConfig({ scene: { kind: "closing" }, rest: "idle" }).rest,
+    ).toEqual({ kind: "closing" });
+  });
+
   it("tells an older kiosk build to hide the match behind other scenes", () => {
-    expect(boardConfigValue({ scene: backdrop, transition: FADE }).mode).toBe(
-      "idle",
-    );
+    expect(
+      boardConfigValue({
+        scene: backdrop,
+        transition: FADE,
+        rest: { kind: "idle" },
+      }).mode,
+    ).toBe("idle");
   });
 });
 

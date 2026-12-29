@@ -23,12 +23,12 @@ import {
 
 type SceneProps = { a: Tone; b: Tone; uid: string };
 
-const FAR = 3000;
-const TOP = -2600;
-const BOTTOM = 3700;
+export const FAR = 3000;
+export const TOP = -2600;
+export const BOTTOM = 3700;
 
 /** Halftone field: one row pair, repeated down the screen as an SVG pattern. */
-function Dots({
+export function Dots({
   tile,
   color,
   opacity,
@@ -65,11 +65,11 @@ function Dots({
   );
 }
 
-function Mirror({ children }: { children: ReactNode }) {
+export function Mirror({ children }: { children: ReactNode }) {
   return <g transform="translate(1920 0) scale(-1 1)">{children}</g>;
 }
 
-function Place({
+export function Place({
   x,
   y,
   s,
@@ -137,7 +137,7 @@ const SPEED = [
   )
   .join("");
 
-const SPRINT: Pose = {
+export const SPRINT: Pose = {
   chest: [46, -96],
   head: [84, -172],
   tilt: 8,
@@ -297,7 +297,7 @@ const RIP_R_IN = ripEdge(22, 14);
 
 const STRAIN = rays([960, ROPE_Y], 150, 3200, 100, 260, 19, 0.46);
 
-const PULL: Pose = {
+export const PULL: Pose = {
   chest: [-64, -90],
   head: [-88, -170],
   tilt: -12,
@@ -321,7 +321,7 @@ const PULL: Pose = {
   ],
 };
 
-function Rope() {
+export function Rope() {
   const twist = Array.from({ length: 150 }, (_, i) => {
     const x = -2600 + i * 48;
     return `M${x} 17C${x + 14} 8 ${x + 16} -8 ${x + 34} -17`;
@@ -442,7 +442,7 @@ function TugOfWar({ a, b, uid }: SceneProps) {
 const HOOP_C: Pt = [960, 606];
 const TUNNEL = [2900, 2300, 1820, 1430, 1120, 880, 690, 540, 415, 310];
 
-function Hoop({
+export function Hoop({
   rx,
   ry,
   color,
@@ -627,7 +627,7 @@ const RIPPLES = [-62, 0, 62]
   )
   .join("");
 
-const PUSH: Pose = {
+export const PUSH: Pose = {
   chest: [14, -98],
   head: [26, -178],
   tilt: 2,
@@ -650,7 +650,7 @@ const PUSH: Pose = {
     [-62, 170],
   ],
 };
-const BACKPEDAL: Pose = {
+export const BACKPEDAL: Pose = {
   chest: [10, -98],
   head: [24, -178],
   tilt: 4,
@@ -674,7 +674,7 @@ const BACKPEDAL: Pose = {
   ],
 };
 
-function Ball({ r, p, q }: { r: number; p: string; q: string }) {
+export function Ball({ r, p, q }: { r: number; p: string; q: string }) {
   // Beach ball: three visible gores each side of a tilted axis.
   const g = (k1: number, k2: number) =>
     `M0 ${-r}A${Math.abs(k1) * r} ${r} 0 0 ${k1 > 0 ? 1 : 0} 0 ${r}A${Math.abs(k2) * r} ${r} 0 0 ${k2 > 0 ? 0 : 1} 0 ${-r}Z`;

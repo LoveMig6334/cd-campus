@@ -180,7 +180,7 @@ export function ScoreboardDisplay({
     !(holdUntil !== null && now >= holdUntil);
   // With no match to follow, the match scene rests on the holding screen.
   const scene: Scene =
-    board.scene.kind === "match" && !matchUp ? { kind: "idle" } : board.scene;
+    board.scene.kind === "match" && !matchUp ? board.rest : board.scene;
   const onMatch = scene.kind === "match";
 
   // Transitions play short overlay splashes: a match that opens while the

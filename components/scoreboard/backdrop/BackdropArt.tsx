@@ -11,7 +11,7 @@ import type { Tone } from "@/components/scoreboard/backdrop/Kid";
 import { SCENES } from "@/components/scoreboard/backdrop/scenes";
 import { BackdropTitle } from "@/components/scoreboard/backdrop/titles";
 
-const tone = (h: House): Tone => ({
+export const toneOf = (h: House): Tone => ({
   base: HOUSE_HEX[h],
   deep: HOUSE_DEEP[h],
   light: HOUSE_LIGHT[h],
@@ -35,7 +35,7 @@ export function BackdropArt({
       aria-label={`${event.th}${event.division ? ` ${event.division}` : ""} · ${event.en}`}
     >
       <g key={`${pair.a}-${pair.b}`}>
-        <Scene a={tone(pair.a)} b={tone(pair.b)} uid={uid} />
+        <Scene a={toneOf(pair.a)} b={toneOf(pair.b)} uid={uid} />
       </g>
       <BackdropTitle event={event} />
     </svg>
