@@ -64,9 +64,9 @@ const TITLES: Record<BackdropId, (e: BackdropEvent) => React.JSX.Element> = {
     </g>
   ),
   "relay-girls": (e) => (
-    <g transform="translate(960 246)">
-      <Word text={e.th} size={196} x={-238} />
-      <Word text={e.division!} size={196} x={355} fill={YELLOW} />
+    <g transform="translate(960 262) rotate(-4)">
+      <Word text={e.th} size={200} italic x={-241} />
+      <Word text={e.division!} size={200} italic x={360} fill={YELLOW} />
     </g>
   ),
   "tug-of-war": () => (

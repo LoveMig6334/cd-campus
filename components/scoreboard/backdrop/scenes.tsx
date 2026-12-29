@@ -13,6 +13,7 @@ import {
   Kid,
   PAPER,
   YELLOW,
+  type Hair,
   type Pose,
   type Tone,
 } from "@/components/scoreboard/backdrop/Kid";
@@ -102,7 +103,7 @@ function Slam({ side, children }: { side: "a" | "b"; children: ReactNode }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* วิ่งเปี้ยว ชาย — head-on charge, split by a lightning bolt            */
+/* วิ่งเปี้ยว ชาย / หญิง — head-on charge, split by a lightning bolt     */
 /* ------------------------------------------------------------------ */
 
 const BOLT: Pt[] = [
@@ -203,7 +204,12 @@ function RelayPost({ x, y, tone }: { x: number; y: number; tone: Tone }) {
   );
 }
 
-function RelayBoys({ a, b, uid }: SceneProps) {
+function Relay({
+  a,
+  b,
+  uid,
+  hairs,
+}: SceneProps & { hairs: readonly [Hair, Hair] }) {
   const half = (tone: Tone) => (
     <>
       <Dots tile={CHARGE_DOTS} color={tone.deep} opacity={0.55} />
@@ -246,161 +252,14 @@ function RelayBoys({ a, b, uid }: SceneProps) {
       <Slam side="a">
         <Place x={436} y={714} s={1.48} className="bd-run">
           <Cloth />
-          <Kid pose={SPRINT} tone={a} mood="grit" />
+          <Kid pose={SPRINT} tone={a} hair={hairs[0]} mood="grit" />
         </Place>
       </Slam>
       <Slam side="b">
         <Mirror>
           <Place x={436} y={714} s={1.48} className="bd-run" delay={-0.25}>
             <Cloth />
-            <Kid pose={SPRINT} tone={b} mood="grit" />
-          </Place>
-        </Mirror>
-      </Slam>
-    </>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* วิ่งเปี้ยว หญิง — the track from above, two teams chasing in a swirl   */
-/* ------------------------------------------------------------------ */
-
-const EYE: Pt = [960, 584];
-const RING = 212;
-
-const SWIRL_DOTS = dotTile(40, -1200, 3120, (x) =>
-  Math.min(15, (Math.abs(x - EYE[0]) - 250) / 42),
-);
-
-const LEAP: Pose = {
-  chest: [26, -100],
-  head: [48, -180],
-  tilt: 4,
-  nearArm: [
-    [-34, -78],
-    [-92, -118],
-  ],
-  farArm: [
-    [84, -150],
-    [122, -214],
-  ],
-  nearLeg: [
-    [94, 6],
-    [178, 40],
-    [214, 30],
-  ],
-  farLeg: [
-    [-78, 50],
-    [-168, 30],
-    [-200, 54],
-  ],
-};
-
-function Ribbon() {
-  return (
-    <path
-      d="M124 -214C60 -330 -70 -334 -138 -262C-196 -200 -262 -214 -300 -262C-292 -190 -214 -138 -130 -208C-60 -266 34 -262 108 -196Z"
-      fill={PAPER}
-      stroke={INK}
-      strokeWidth={9}
-      strokeLinejoin="round"
-      className="bd-flap"
-      style={{ transformOrigin: "120px -208px" }}
-    />
-  );
-}
-
-/** Top view of a relay post: base plate, pole and pennant. */
-function PostFromAbove({ x, y, tone }: { x: number; y: number; tone: Tone }) {
-  return (
-    <g transform={`translate(${x} ${y})`} stroke={INK} strokeWidth={8}>
-      <circle r={42} fill={tone.base} />
-      <path
-        d="M0 -10L78 -34L62 0L78 32L0 12Z"
-        fill={YELLOW}
-        strokeLinejoin="round"
-      />
-      <circle r={16} fill={PAPER} />
-    </g>
-  );
-}
-
-function RelayGirls({ a, b, uid }: SceneProps) {
-  const [cx, cy] = EYE;
-  const h = RING / 2;
-  // Vertical seam that winds through the ring as an S.
-  const seam = `V${cy - RING}A${h} ${h} 0 0 1 ${cx} ${cy}A${h} ${h} 0 0 0 ${cx} ${cy + RING}`;
-  const sweep = (rot: number, tone: Tone) => (
-    <g transform={`rotate(${rot} ${cx} ${cy})`}>
-      <path
-        d={`M${cx - 256} ${cy + 34}A258 258 0 0 1 ${cx - 34} ${cy - 256}`}
-        fill="none"
-        stroke={INK}
-        strokeWidth={44}
-      />
-      <path
-        d={`M${cx - 257} ${cy + 26}A258 258 0 0 1 ${cx - 40} ${cy - 255}`}
-        fill="none"
-        stroke={tone.light}
-        strokeWidth={26}
-      />
-      <path
-        d={`M${cx - 48} ${cy - 304}L${cx + 42} ${cy - 256}L${cx - 40} ${cy - 200}Z`}
-        fill={tone.light}
-        stroke={INK}
-        strokeWidth={9}
-        strokeLinejoin="round"
-      />
-    </g>
-  );
-  return (
-    <>
-      <rect x={-FAR} y={-FAR} width={FAR * 3} height={FAR * 3} fill={a.base} />
-      <path
-        d={`M${cx} ${-FAR}${seam}V${FAR}H${FAR * 2}V${-FAR}Z`}
-        fill={b.base}
-      />
-      <defs>
-        <clipPath id={`${uid}-swirl`}>
-          <path d={`M${cx} ${-FAR}${seam}V${FAR}H${FAR * 2}V${-FAR}Z`} />
-        </clipPath>
-      </defs>
-      <Dots tile={SWIRL_DOTS} color={a.deep} opacity={0.5} />
-      <g clipPath={`url(#${uid}-swirl)`}>
-        <rect x={0} y={-FAR} width={FAR * 2} height={FAR * 3} fill={b.base} />
-        <Dots tile={SWIRL_DOTS} color={b.deep} opacity={0.5} />
-      </g>
-      <path
-        d={`M${cx} ${-FAR}${seam}V${FAR}`}
-        fill="none"
-        stroke={INK}
-        strokeWidth={34}
-      />
-      <path
-        d={`M${cx} ${-FAR}${seam}V${FAR}`}
-        fill="none"
-        stroke={PAPER}
-        strokeWidth={16}
-      />
-      <g className="bd-orbit" style={{ transformOrigin: `${cx}px ${cy}px` }}>
-        {sweep(0, a)}
-        {sweep(180, b)}
-      </g>
-      <PostFromAbove x={cx} y={cy - h} tone={a} />
-      <g transform={`rotate(180 ${cx} ${cy + h})`}>
-        <PostFromAbove x={cx} y={cy + h} tone={b} />
-      </g>
-      <Slam side="a">
-        <Place x={366} y={708} s={1.38} className="bd-run">
-          <Ribbon />
-          <Kid pose={LEAP} tone={a} hair="pony" />
-        </Place>
-      </Slam>
-      <Slam side="b">
-        <Mirror>
-          <Place x={366} y={708} s={1.38} className="bd-run" delay={-0.25}>
-            <Ribbon />
-            <Kid pose={LEAP} tone={b} hair="bun" />
+            <Kid pose={SPRINT} tone={b} hair={hairs[1]} mood="grit" />
           </Place>
         </Mirror>
       </Slam>
@@ -917,8 +776,8 @@ export const SCENES: Record<
   BackdropId,
   (props: SceneProps) => React.JSX.Element
 > = {
-  "relay-boys": RelayBoys,
-  "relay-girls": RelayGirls,
+  "relay-boys": (p) => <Relay {...p} hairs={["short", "short"]} />,
+  "relay-girls": (p) => <Relay {...p} hairs={["pony", "bun"]} />,
   "tug-of-war": TugOfWar,
   "hoop-chain": HoopChain,
   "ball-carry": BallCarry,
