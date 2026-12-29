@@ -246,3 +246,154 @@
     opacity: 1;
   }
 }
+
+/* Hall backdrops (/scoreboard/backdrop). --font-kanit only exists inside that
+   route's layout, so this is a plain utility rather than a @theme token. */
+.font-poster {
+  font-family: var(--font-kanit), var(--font-ibm-plex-thai), sans-serif;
+}
+/* The picker is em-based: about half the stage wide, never too small to tap. */
+.bd-picker {
+  font-size: max(min(100vw / 34, 13px), min(100vw, 177.8vh) / 82);
+}
+.bd-in-left {
+  animation: bd-in-left 0.5s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+.bd-in-right {
+  animation: bd-in-right 0.5s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+.bd-run {
+  animation: bd-run 0.5s ease-in-out infinite alternate;
+}
+.bd-flap {
+  animation: bd-flap 0.36s ease-in-out infinite alternate;
+}
+.bd-orbit {
+  animation: bd-orbit 3.2s ease-in-out infinite alternate;
+}
+.bd-tug {
+  animation: bd-tug 2.6s ease-in-out infinite alternate;
+}
+.bd-heave {
+  animation: bd-heave 1.3s ease-in-out infinite alternate;
+}
+.bd-spin {
+  animation: bd-spin 40s linear infinite;
+}
+.bd-wobble {
+  animation: bd-wobble 1.8s ease-in-out infinite alternate;
+}
+.bd-bob,
+.bd-hop {
+  animation: bd-hop 0.7s ease-in-out infinite alternate;
+}
+.bd-roll {
+  animation: bd-roll 4s ease-in-out infinite alternate;
+}
+.bd-flow {
+  animation: bd-flow 5s linear infinite;
+}
+.bd-still * {
+  animation: none !important;
+}
+@keyframes bd-in-left {
+  from {
+    transform: translateX(-1200px);
+  }
+}
+@keyframes bd-in-right {
+  from {
+    transform: translateX(1200px);
+  }
+}
+@keyframes bd-run {
+  from {
+    transform: translate(-8px, 5px) rotate(-1.5deg);
+  }
+  to {
+    transform: translate(8px, -7px) rotate(1.5deg);
+  }
+}
+@keyframes bd-flap {
+  from {
+    transform: rotate(-4deg) scaleY(0.95);
+  }
+  to {
+    transform: rotate(5deg) scaleY(1.05);
+  }
+}
+@keyframes bd-orbit {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(16deg);
+  }
+}
+@keyframes bd-tug {
+  from {
+    transform: translateX(-26px);
+  }
+  to {
+    transform: translateX(26px);
+  }
+}
+@keyframes bd-heave {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-3deg);
+  }
+}
+@keyframes bd-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes bd-wobble {
+  from {
+    transform: rotate(-6deg);
+  }
+  to {
+    transform: rotate(6deg);
+  }
+}
+@keyframes bd-hop {
+  from {
+    transform: translateY(5px);
+  }
+  to {
+    transform: translateY(-9px);
+  }
+}
+@keyframes bd-roll {
+  from {
+    transform: translateX(-46px) rotate(-22deg);
+  }
+  to {
+    transform: translateX(46px) rotate(22deg);
+  }
+}
+@keyframes bd-flow {
+  to {
+    transform: translateY(102px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bd-in-left,
+  .bd-in-right,
+  .bd-run,
+  .bd-flap,
+  .bd-orbit,
+  .bd-tug,
+  .bd-heave,
+  .bd-spin,
+  .bd-wobble,
+  .bd-bob,
+  .bd-hop,
+  .bd-roll,
+  .bd-flow {
+    animation: none;
+  }
+}

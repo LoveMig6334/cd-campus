@@ -1,8 +1,10 @@
+import { BackdropLinks } from "@/components/console/BackdropLinks";
 import { ConsoleCreateForm } from "@/components/console/ConsoleCreateForm";
 import { ConsoleMatch } from "@/components/console/ConsoleMatch";
 import { PageHeader } from "@/components/console/ui";
 import { RealtimeRefresh } from "@/components/RealtimeRefresh";
 import { getAdminActiveMatch } from "@/lib/queries/matches";
+import { DEFAULT_PAIR } from "@/lib/sport/backdrop";
 
 export default async function ConsoleMatchPage() {
   const active = await getAdminActiveMatch();
@@ -29,6 +31,11 @@ export default async function ConsoleMatchPage() {
       ) : (
         <ConsoleCreateForm />
       )}
+      <BackdropLinks
+        pair={
+          active ? { a: active.houseA.key, b: active.houseB.key } : DEFAULT_PAIR
+        }
+      />
     </>
   );
 }
