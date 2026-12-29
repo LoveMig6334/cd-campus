@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { sendToBoard } from "@/app/console/display/actions";
-import type { MatchView } from "@/lib/types";
+import type { House, MatchView } from "@/lib/types";
 import {
   BACKDROP_EVENTS,
   DEFAULT_PAIR,
@@ -27,6 +27,7 @@ import {
   PREVIEW_SHOW,
   type PreviewShow,
 } from "@/lib/sport/previewMessage";
+import { readScore, standings, type HouseScores } from "@/lib/sport/results";
 import { SPORTS } from "@/lib/sport/rules";
 import {
   FADE,
@@ -35,6 +36,7 @@ import {
   sceneKey,
   type BoardConfig,
   type RestScene,
+  type ResultsScene,
   type Scene,
   type Transition,
 } from "@/lib/sport/scene";
@@ -42,6 +44,7 @@ import { cn } from "@/lib/cn";
 import { BoardMonitor } from "@/components/console/BoardMonitor";
 import { Badge, Button, HouseDot, Panel } from "@/components/console/ui";
 import { ClosingArt } from "@/components/scoreboard/backdrop/ClosingScreen";
+import { ResultsIntro } from "@/components/scoreboard/backdrop/ResultsScreen";
 import { BackdropArt } from "@/components/scoreboard/backdrop/BackdropArt";
 
 type Choice = Exclude<Scene["kind"], "backdrop"> | BackdropId;
@@ -68,6 +71,24 @@ const REST_TH: Record<RestScene["kind"], string> = {
   closing: "Idle ปิดกีฬาสี",
 };
 
+const STEP_TH: Record<ResultsScene["step"], string> = {
+  intro: "หน้าเปิด",
+  podium: "อันดับ 1–4",
+};
+
+const textScores = (scores: HouseScores) =>
+  Object.fromEntries(HOUSE_ORDER.map((h) => [h, String(scores[h])])) as Record<
+    House,
+    string
+  >;
+
+function readScores(text: Record<House, string>): HouseScores | null {
+  const entries = HOUSE_ORDER.map((h) => [h, readScore(text[h])] as const);
+  return entries.some(([, n]) => n === null)
+    ? null
+    : (Object.fromEntries(entries) as HouseScores);
+}
+
 const choiceOf = (scene: Scene): Choice =>
   scene.kind === "backdrop" ? scene.event : scene.kind;
 
@@ -79,6 +100,7 @@ const eventName = (id: BackdropId) => {
 function sceneName(scene: Scene): string {
   if (isRest(scene)) return REST_TH[scene.kind];
   if (scene.kind === "match") return "กีฬาทั่วไป";
+  if (scene.kind === "results") return `คะแนนรวม · ${STEP_TH[scene.step]}`;
   const { a, b } = scene.pair;
   return `${eventName(scene.event)} · ${HOUSE_TH[a]} พบ ${HOUSE_TH[b]}`;
 }
@@ -87,16 +109,31 @@ export function DisplayStudio({
   board,
   match,
   opening,
+  official,
 }: {
   board: BoardConfig;
   match: MatchView | null;
   /** Scene loaded in Preview when the page opens. */
   opening: Scene;
+  /** Total scores recorded in the system. */
+  official: HouseScores;
 }) {
   const [choice, setChoice] = useState<Choice>(choiceOf(opening));
   // Each sport remembers its own pair while the page is open.
   const [pairs, setPairs] = useState<Partial<Record<BackdropId, HousePair>>>(
     opening.kind === "backdrop" ? { [opening.event]: opening.pair } : {},
+  );
+  const [step, setStep] = useState<ResultsScene["step"]>(
+    opening.kind === "results" ? opening.step : "intro",
+  );
+  const [revealFrom, setRevealFrom] = useState<1 | 4>(
+    opening.kind === "results" && opening.step === "podium" ? opening.from : 1,
+  );
+  // Scores the operator typed over the recorded ones, as text.
+  const [typed, setTyped] = useState<Partial<Record<House, string>>>(
+    opening.kind === "results" && opening.step === "podium"
+      ? textScores(opening.scores)
+      : {},
   );
   const [transition, setTransition] = useState<Transition>(board.transition);
   const [error, setError] = useState<string | null>(null);
@@ -105,10 +142,19 @@ export function DisplayStudio({
   const previewRef = useRef<HTMLIFrameElement>(null);
 
   const pairFor = (id: BackdropId) => pairs[id] ?? DEFAULT_PAIR;
+  const scoreText = { ...textScores(official), ...typed };
+  const scores = readScores(scoreText);
+  const badScores = choice === "results" && step === "podium" && !scores;
+  const results: ResultsScene =
+    step === "podium" && scores
+      ? { kind: "results", step, scores, from: revealFrom }
+      : { kind: "results", step: "intro" };
   const draft: Scene =
-    choice === "idle" || choice === "closing" || choice === "match"
-      ? { kind: choice }
-      : { kind: "backdrop", event: choice, pair: pairFor(choice) };
+    choice === "results"
+      ? results
+      : choice === "idle" || choice === "closing" || choice === "match"
+        ? { kind: choice }
+        : { kind: "backdrop", event: choice, pair: pairFor(choice) };
   const draftKey = sceneKey(draft);
   const onAirKey = sceneKey(board.scene);
   const matchOpen = isMatchOpen(match);
@@ -116,8 +162,8 @@ export function DisplayStudio({
   const drawn = (scene: Scene) =>
     scene.kind === "match" && !matchOpen ? board.rest : scene;
   const drawnKey = sceneKey(drawn(draft));
-  const onAir = draftKey === onAirKey;
-  const blocked = draft.kind === "match" && !matchOpen;
+  const onAir = draftKey === onAirKey && !badScores;
+  const blocked = (draft.kind === "match" && !matchOpen) || badScores;
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
@@ -155,7 +201,9 @@ export function DisplayStudio({
     startSending(async () => {
       try {
         const result = await sendToBoard(scene, how);
-        if (!result.ok) setError(result.error);
+        if (!result.ok) return setError(result.error);
+        // With the title on air, line up the reveal as the next cue.
+        if (scene.kind === "results") setStep("podium");
       } catch {
         setError("ส่งไม่สำเร็จ ลองอีกครั้ง หรือล็อกอินใหม่");
       }
@@ -288,6 +336,17 @@ export function DisplayStudio({
             >
               <MatchThumb match={matchOpen ? match : null} />
             </SceneCard>
+            <SceneCard
+              name="ประกาศคะแนนรวม"
+              note="Final standings"
+              selected={choice === "results"}
+              live={board.scene.kind === "results"}
+              onSelect={() => setChoice("results")}
+            >
+              <span className="bd-still block h-full">
+                <ResultsIntro />
+              </span>
+            </SceneCard>
             {BACKDROP_EVENTS.map((e) => (
               <SceneCard
                 key={e.id}
@@ -312,6 +371,20 @@ export function DisplayStudio({
             <PairSettings
               pair={draft.pair}
               onChange={(pair) => setPairs({ ...pairs, [draft.event]: pair })}
+            />
+          ) : draft.kind === "results" ? (
+            <ResultsSettings
+              step={step}
+              onStep={setStep}
+              text={scoreText}
+              onText={(house, value) => setTyped({ ...typed, [house]: value })}
+              edited={HOUSE_ORDER.some(
+                (h) => scoreText[h] !== String(official[h]),
+              )}
+              onReset={() => setTyped({})}
+              scores={scores}
+              from={revealFrom}
+              onFrom={setRevealFrom}
             />
           ) : draft.kind === "match" ? (
             <MatchSettings
@@ -342,7 +415,9 @@ const sceneTitle = (scene: Scene) =>
     ? eventName(scene.event)
     : scene.kind === "match"
       ? "กีฬาทั่วไป"
-      : REST_TH[scene.kind];
+      : scene.kind === "results"
+        ? "คะแนนรวม"
+        : REST_TH[scene.kind];
 
 function Toggle({
   on,
@@ -515,6 +590,115 @@ function PairSettings({
       </Button>
       <p className="text-[13px] text-gray-500">
         บนจอจริงจะเห็นแค่ 2 สีที่เลือก
+      </p>
+    </div>
+  );
+}
+
+function ResultsSettings({
+  step,
+  onStep,
+  text,
+  onText,
+  edited,
+  onReset,
+  scores,
+  from,
+  onFrom,
+}: {
+  step: ResultsScene["step"];
+  onStep: (step: ResultsScene["step"]) => void;
+  text: Record<House, string>;
+  onText: (house: House, value: string) => void;
+  /** Some score differs from the recorded one. */
+  edited: boolean;
+  onReset: () => void;
+  /** Null while a field isn't a whole number. */
+  scores: HouseScores | null;
+  from: 1 | 4;
+  onFrom: (from: 1 | 4) => void;
+}) {
+  const table = scores ? standings(scores) : null;
+  const tied = table !== null && new Set(table.map((s) => s.rank)).size < 4;
+  return (
+    <div className="grid gap-4">
+      <div role="group" aria-label="จังหวะ" className="grid grid-cols-2 gap-2">
+        {(["intro", "podium"] as const).map((s, i) => (
+          <Toggle
+            key={s}
+            on={step === s}
+            onClick={() => onStep(s)}
+            className="px-3 py-2.5 text-left text-[14px] font-semibold"
+          >
+            {i + 1}. {STEP_TH[s]}
+          </Toggle>
+        ))}
+      </div>
+      <fieldset className="grid gap-2">
+        <legend className="mb-2 text-[13px] font-medium text-gray-700">
+          คะแนนรวม
+        </legend>
+        {HOUSE_ORDER.map((h) => {
+          const rank = table?.find((s) => s.house === h)?.rank;
+          return (
+            <label key={h} className="flex items-center gap-3 text-[14px]">
+              <HouseDot hex={HOUSE_HEX[h]} className="size-5" />
+              <span className="w-14">{HOUSE_TH[h]}</span>
+              <input
+                inputMode="numeric"
+                value={text[h]}
+                onChange={(e) => onText(h, e.target.value)}
+                aria-invalid={readScore(text[h]) === null}
+                className="focus:border-sky w-24 rounded-lg border border-gray-300 px-3 py-1.5 text-right text-[16px] tabular-nums outline-none aria-invalid:border-red-500"
+              />
+              <span className="ml-auto text-gray-500">
+                {rank ? `อันดับ ${rank}` : "–"}
+              </span>
+            </label>
+          );
+        })}
+      </fieldset>
+      {!scores && (
+        <p role="alert" className="text-[13px] text-red-600">
+          ใส่คะแนนเป็นจำนวนเต็มให้ครบทั้ง 4 สี
+        </p>
+      )}
+      {tied && (
+        <p className="text-[13px] text-amber-700">
+          มีสีที่คะแนนเท่ากัน จะได้อันดับและเหรียญร่วมกัน
+        </p>
+      )}
+      {edited && (
+        <Button variant="ghost" onClick={onReset}>
+          ใช้คะแนนจากระบบ
+        </Button>
+      )}
+      <div role="group" aria-label="ลำดับการเปิด" className="grid gap-2">
+        <span className="text-[13px] font-medium text-gray-700">
+          ลำดับการเปิด
+        </span>
+        <div className="grid grid-cols-2 gap-2">
+          {([1, 4] as const).map((f) => (
+            <Toggle
+              key={f}
+              on={from === f}
+              onClick={() => onFrom(f)}
+              className="py-2 text-[13px]"
+            >
+              {f === 1 ? "อันดับ 1 ไป 4" : "อันดับ 4 ไป 1"}
+            </Toggle>
+          ))}
+        </div>
+      </div>
+      <p className="text-[13px] text-gray-500">
+        แก้คะแนนตรงนี้มีผลเฉพาะบนจอ ไม่เปลี่ยนคะแนนในระบบ{" "}
+        <Link
+          href="/admin/sport/edit"
+          target="_blank"
+          className="text-sky hover:underline"
+        >
+          แก้คะแนนในระบบ
+        </Link>
       </p>
     </div>
   );

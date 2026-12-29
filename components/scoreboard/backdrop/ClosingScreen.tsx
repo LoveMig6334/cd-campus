@@ -85,7 +85,12 @@ const PINK_DOTS = dotTile(44, 800, 3120, (x) => Math.min(17, (x - 900) / 58));
 const SUN = rays(C, 0, 4200, 0, 360, 36, 0.5);
 
 /** Comic burst; alternating long and short spikes. */
-function burst(rx: number, ry: number, spikes: number, dip: number): string {
+export function burst(
+  rx: number,
+  ry: number,
+  spikes: number,
+  dip: number,
+): string {
   return poly(
     Array.from({ length: spikes * 2 }, (_, i): Pt => {
       const t = (i / (spikes * 2)) * Math.PI * 2;
@@ -190,7 +195,7 @@ function PullerArm({ i, tone }: { i: number; tone: Tone }) {
   );
 }
 
-const LAYER = "absolute inset-0 h-full w-full overflow-visible";
+export const LAYER = "absolute inset-0 h-full w-full overflow-visible";
 
 /** Two stacked layers, so the busy ground is painted once, not every frame. */
 export function ClosingArt() {
@@ -206,7 +211,7 @@ export function ClosingArt() {
   );
 }
 
-function Ground() {
+export function Ground() {
   return (
     <svg
       viewBox="0 0 1920 1080"

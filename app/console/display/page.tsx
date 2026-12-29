@@ -3,8 +3,10 @@ import { kanit } from "@/app/scoreboard/font";
 import { DisplayStudio } from "@/components/console/DisplayStudio";
 import { PageHeader } from "@/components/console/ui";
 import { RealtimeRefresh } from "@/components/RealtimeRefresh";
+import { getScoreboard } from "@/lib/queries/houses";
 import { getBoardConfig, getDisplayMatch } from "@/lib/queries/matches";
 import { findBackdrop, parsePair } from "@/lib/sport/backdrop";
+import type { HouseScores } from "@/lib/sport/results";
 import type { Scene } from "@/lib/sport/scene";
 
 export default async function ConsoleDisplayPage({
@@ -12,11 +14,14 @@ export default async function ConsoleDisplayPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [{ scene, a, b }, board, match] = await Promise.all([
+  const [{ scene, a, b }, board, match, houses] = await Promise.all([
     searchParams,
     getBoardConfig(),
     getDisplayMatch(),
+    getScoreboard(),
   ]);
+  const official: HouseScores = { green: 0, purple: 0, orange: 0, pink: 0 };
+  for (const h of houses) official[h.house] = h.score;
   const event = typeof scene === "string" ? findBackdrop(scene) : undefined;
   const opening: Scene = event
     ? { kind: "backdrop", event: event.id, pair: parsePair(a, b) }
@@ -41,7 +46,12 @@ export default async function ConsoleDisplayPage({
           </Link>
         }
       />
-      <DisplayStudio board={board} match={match} opening={opening} />
+      <DisplayStudio
+        board={board}
+        match={match}
+        opening={opening}
+        official={official}
+      />
     </div>
   );
 }

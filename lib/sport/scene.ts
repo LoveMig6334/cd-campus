@@ -1,9 +1,24 @@
 import { findBackdrop, HOUSE_ORDER, type HousePair } from "./backdrop";
 import type { BackdropId } from "./backdrop";
+import { isScore, type HouseScores } from "./results";
 import type { House, MatchView } from "@/lib/types";
 
 /** Holding screens: the everyday one and the closing-day one. */
 export type RestScene = { kind: "idle" } | { kind: "closing" };
+
+/**
+ * Final standings, in two cues. The intro deliberately carries no scores: the
+ * config row is publicly readable, so they only leave the console on reveal.
+ */
+export type ResultsScene =
+  | { kind: "results"; step: "intro" }
+  | {
+      kind: "results";
+      step: "podium";
+      scores: HouseScores;
+      /** Rank revealed first. */
+      from: 1 | 4;
+    };
 
 /**
  * What the hall board (/scoreboard) shows, and how it got there. Chosen in
@@ -14,6 +29,7 @@ export type RestScene = { kind: "idle" } | { kind: "closing" };
 export type Scene =
   | RestScene
   | { kind: "match" }
+  | ResultsScene
   | { kind: "backdrop"; event: BackdropId; pair: HousePair };
 
 export const TRANSITION_KINDS = ["cut", "fade", "slide", "clash"] as const;
@@ -49,6 +65,7 @@ export function parseScene(value: unknown): Scene | null {
   if (v.kind === "idle" || v.kind === "closing" || v.kind === "match") {
     return { kind: v.kind };
   }
+  if (v.kind === "results") return parseResults(v);
   if (v.kind !== "backdrop" || typeof v.event !== "string") return null;
   const event = findBackdrop(v.event);
   const pair = fields(v.pair);
@@ -59,6 +76,16 @@ export function parseScene(value: unknown): Scene | null {
     event: event.id,
     pair: { a: pair.a, b: pair.b },
   };
+}
+
+function parseResults(v: Fields): ResultsScene | null {
+  if (v.step === "intro") return { kind: "results", step: "intro" };
+  const s = fields(v.scores);
+  if (v.step !== "podium" || !s || (v.from !== 1 && v.from !== 4)) return null;
+  const { green, purple, orange, pink } = s;
+  if (![green, purple, orange, pink].every(isScore)) return null;
+  const scores = { green, purple, orange, pink } as HouseScores;
+  return { kind: "results", step: "podium", scores, from: v.from };
 }
 
 export function parseTransition(value: unknown): Transition | null {
@@ -99,9 +126,15 @@ export function boardConfigValue({ scene, transition, rest }: BoardConfig) {
 
 /** Same key = same picture; the board only transitions when it changes. */
 export function sceneKey(scene: Scene): string {
-  return scene.kind === "backdrop"
-    ? `${scene.event}:${scene.pair.a}:${scene.pair.b}`
-    : scene.kind;
+  if (scene.kind === "backdrop") {
+    return `${scene.event}:${scene.pair.a}:${scene.pair.b}`;
+  }
+  if (scene.kind === "results") {
+    return scene.step === "intro"
+      ? "results:intro"
+      : `results:${scene.from}:${HOUSE_ORDER.map((h) => scene.scores[h]).join(":")}`;
+  }
+  return scene.kind;
 }
 
 /** The clash closes, holds and reopens, so it runs longer than a fade. */

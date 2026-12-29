@@ -447,6 +447,158 @@
   }
 }
 
+/* Final standings (ResultsScreen). Entrances keep their first frame until the
+   inline delay is up; loops start straight away. */
+.rs-slam {
+  animation: rs-slam 0.55s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.rs-rise {
+  animation: rs-rise 0.75s cubic-bezier(0.2, 1.2, 0.35, 1) both;
+}
+.rs-popup {
+  animation: rs-popup 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.rs-drop {
+  animation: rs-drop 0.95s both;
+}
+.rs-appear {
+  animation: rs-appear 0.3s both;
+}
+.rs-swing {
+  animation: rs-swing 1.7s ease-in-out infinite alternate;
+}
+.rs-coin {
+  animation: rs-coin 5s ease-in-out infinite;
+}
+.rs-shine {
+  animation: rs-shine 2.8s ease-in-out infinite;
+}
+.rs-glow {
+  animation: bd-spin 14s linear infinite;
+}
+.rs-jump {
+  animation: rs-jump 0.42s cubic-bezier(0.3, 0, 0.5, 1) infinite alternate;
+}
+.rs-drum {
+  animation: rs-drum 0.16s linear infinite alternate;
+}
+.rs-trophy {
+  animation: rs-trophy 1.1s ease-in-out infinite alternate;
+}
+.rs-confetti {
+  animation: rs-confetti 4s linear infinite both;
+}
+@keyframes rs-slam {
+  from {
+    transform: scale(2.6) rotate(8deg);
+    opacity: 0;
+  }
+}
+@keyframes rs-rise {
+  from {
+    transform: translateY(900px);
+  }
+}
+@keyframes rs-popup {
+  from {
+    transform: translateY(260px);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+}
+@keyframes rs-drop {
+  0% {
+    transform: translateY(-900px) rotate(-26deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  45% {
+    transform: translateY(26px) rotate(9deg);
+    animation-timing-function: ease-out;
+  }
+  65% {
+    transform: translateY(-34px) rotate(-6deg);
+    animation-timing-function: ease-in;
+  }
+  85% {
+    transform: translateY(6px) rotate(3deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes rs-appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rs-swing {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(4deg);
+  }
+}
+/* Edge-on and back twice, so the number is never mirrored. */
+@keyframes rs-coin {
+  0%,
+  72%,
+  100% {
+    transform: scaleX(1);
+  }
+  79%,
+  93% {
+    transform: scaleX(0.06);
+  }
+  86% {
+    transform: scaleX(1);
+  }
+}
+@keyframes rs-shine {
+  0%,
+  35% {
+    transform: translateX(0);
+  }
+  75%,
+  100% {
+    transform: translateX(420px);
+  }
+}
+@keyframes rs-jump {
+  from {
+    transform: translateY(8px);
+  }
+  to {
+    transform: translateY(-26px);
+  }
+}
+@keyframes rs-drum {
+  from {
+    transform: translate(-2px, 1px) rotate(-0.4deg);
+  }
+  to {
+    transform: translate(2px, -1px) rotate(0.4deg);
+  }
+}
+@keyframes rs-trophy {
+  from {
+    transform: translateY(6px) rotate(-4deg);
+  }
+  to {
+    transform: translateY(-10px) rotate(4deg);
+  }
+}
+@keyframes rs-confetti {
+  from {
+    transform: translateY(-80px) rotate(0deg);
+  }
+  to {
+    transform: translateY(1180px) rotate(620deg);
+  }
+}
+
 /* Personal viewing (/scoreboard/backdrop) honours the reduced-motion setting.
    The hall board doesn't: its machine's OS setting must not kill a transition
    the operator sent. */

@@ -40,6 +40,54 @@ describe("parseScene", () => {
   });
 });
 
+describe("results scene", () => {
+  const podium = {
+    kind: "results",
+    step: "podium",
+    scores: { green: 11, purple: 8, orange: 11, pink: 17 },
+    from: 1,
+  } as const;
+
+  it("accepts both cues", () => {
+    expect(parseScene(podium)).toEqual(podium);
+    expect(parseScene({ kind: "results", step: "intro" })).toEqual({
+      kind: "results",
+      step: "intro",
+    });
+  });
+
+  it("drops scores from the intro so they can't leak early", () => {
+    expect(parseScene({ ...podium, step: "intro" })).toEqual({
+      kind: "results",
+      step: "intro",
+    });
+  });
+
+  it("rejects missing or invalid scores", () => {
+    const { scores } = podium;
+    for (const bad of [
+      { ...podium, scores: undefined },
+      { ...podium, scores: { ...scores, pink: "17" } },
+      { ...podium, scores: { ...scores, pink: -1 } },
+      { ...podium, scores: { green: 1, purple: 2, orange: 3 } },
+      { ...podium, from: 2 },
+      { ...podium, step: "other" },
+    ]) {
+      expect(parseScene(bad)).toBeNull();
+    }
+  });
+
+  it("gives each cue and score line its own key", () => {
+    const keys = [
+      sceneKey({ kind: "results", step: "intro" }),
+      sceneKey(podium),
+      sceneKey({ ...podium, from: 4 }),
+      sceneKey({ ...podium, scores: { ...podium.scores, pink: 18 } }),
+    ];
+    expect(new Set(keys).size).toBe(4);
+  });
+});
+
 describe("parseTransition", () => {
   it("only accepts known kinds and speeds", () => {
     expect(parseTransition({ kind: "clash", ms: 400 })).toEqual({

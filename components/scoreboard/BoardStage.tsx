@@ -21,6 +21,10 @@ import {
 import { cn } from "@/lib/cn";
 import { BackdropArt } from "@/components/scoreboard/backdrop/BackdropArt";
 import { HousePlate } from "@/components/scoreboard/backdrop/HousePlate";
+import {
+  ResultsIntro,
+  ResultsPodium,
+} from "@/components/scoreboard/backdrop/ResultsScreen";
 import { BasketballBoard } from "@/components/scoreboard/BasketballBoard";
 import { ClosingScreen } from "@/components/scoreboard/backdrop/ClosingScreen";
 import { IdleScreen, MatchScreen } from "@/components/scoreboard/screens";
@@ -30,6 +34,8 @@ type Layer = {
   key: string;
   scene: Scene;
   match: MatchView | null;
+  /** How long the transition bringing it in takes; reveals wait for it. */
+  enterMs: number;
 };
 
 type Stage = {
@@ -74,7 +80,7 @@ export function BoardStage({
   const key =
     scene.kind === "match" ? `match:${match?.id ?? ""}` : sceneKey(scene);
   const [stage, setStage] = useState<Stage>({
-    front: { id: 0, key, scene, match },
+    front: { id: 0, key, scene, match, enterMs: 0 },
     back: null,
     run: null,
     requestKey,
@@ -90,7 +96,13 @@ export function BoardStage({
           : FADE;
     const animated = run !== null && run.kind !== "cut";
     setStage({
-      front: { id: stage.front.id + 1, key, scene, match },
+      front: {
+        id: stage.front.id + 1,
+        key,
+        scene,
+        match,
+        enterMs: run ? transitionMs(run) : 0,
+      },
       back: animated ? stage.front : null,
       run: animated ? run : null,
       requestKey,
@@ -148,7 +160,7 @@ function pairOf({ scene, match }: Layer): HousePair | null {
 }
 
 function SceneView({
-  layer: { scene, match },
+  layer: { scene, match, enterMs },
   now,
 }: {
   layer: Layer;
@@ -164,6 +176,17 @@ function SceneView({
       <BasketballBoard match={match} now={now} />
     ) : (
       <MatchScreen match={match} now={now} />
+    );
+  }
+  if (scene.kind === "results") {
+    return scene.step === "intro" ? (
+      <ResultsIntro />
+    ) : (
+      <ResultsPodium
+        scores={scene.scores}
+        from={scene.from}
+        startMs={enterMs}
+      />
     );
   }
   if (scene.kind === "closing") return <ClosingScreen now={now} />;
