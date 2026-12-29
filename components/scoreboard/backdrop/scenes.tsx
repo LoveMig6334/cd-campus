@@ -102,7 +102,7 @@ function Slam({ side, children }: { side: "a" | "b"; children: ReactNode }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* วิ่งเปรี้ยว ชาย — head-on charge, split by a lightning bolt            */
+/* วิ่งเปี้ยว ชาย — head-on charge, split by a lightning bolt            */
 /* ------------------------------------------------------------------ */
 
 const BOLT: Pt[] = [
@@ -262,7 +262,7 @@ function RelayBoys({ a, b, uid }: SceneProps) {
 }
 
 /* ------------------------------------------------------------------ */
-/* วิ่งเปรี้ยว หญิง — the track from above, two teams chasing in a swirl   */
+/* วิ่งเปี้ยว หญิง — the track from above, two teams chasing in a swirl   */
 /* ------------------------------------------------------------------ */
 
 const EYE: Pt = [960, 584];

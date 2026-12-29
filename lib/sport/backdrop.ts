@@ -4,13 +4,13 @@ import type { House } from "@/lib/types";
 export const BACKDROP_EVENTS = [
   {
     id: "relay-boys",
-    th: "วิ่งเปรี้ยว",
+    th: "วิ่งเปี้ยว",
     division: "ชาย",
     en: "Boys' tag relay",
   },
   {
     id: "relay-girls",
-    th: "วิ่งเปรี้ยว",
+    th: "วิ่งเปี้ยว",
     division: "หญิง",
     en: "Girls' tag relay",
   },
