@@ -482,6 +482,9 @@
 .rs-drum {
   animation: rs-drum 0.16s linear infinite alternate;
 }
+.rs-ask {
+  animation: rs-trophy 0.9s ease-in-out infinite alternate;
+}
 .rs-trophy {
   animation: rs-trophy 1.1s ease-in-out infinite alternate;
 }

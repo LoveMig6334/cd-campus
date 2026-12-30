@@ -1,22 +1,24 @@
 import { findBackdrop, HOUSE_ORDER, type HousePair } from "./backdrop";
 import type { BackdropId } from "./backdrop";
-import { isScore, type HouseScores } from "./results";
+import { parseRows, type Standing } from "./results";
 import type { House, MatchView } from "@/lib/types";
 
 /** Holding screens: the everyday one and the closing-day one. */
 export type RestScene = { kind: "idle" } | { kind: "closing" };
 
 /**
- * Final standings, in two cues. The intro deliberately carries no scores: the
- * config row is publicly readable, so they only leave the console on reveal.
+ * Final standings: a title, then the columns, opened one rank at a time. Only
+ * what has been revealed is sent: the config row is publicly readable, so
+ * everything still secret stays in the console.
  */
 export type ResultsScene =
   | { kind: "results"; step: "intro" }
   | {
       kind: "results";
       step: "podium";
-      scores: HouseScores;
-      /** Rank revealed first. */
+      /** Revealed so far; the other columns show a question mark. */
+      rows: Standing[];
+      /** Rank the console offers first. */
       from: 1 | 4;
     };
 
@@ -80,12 +82,11 @@ export function parseScene(value: unknown): Scene | null {
 
 function parseResults(v: Fields): ResultsScene | null {
   if (v.step === "intro") return { kind: "results", step: "intro" };
-  const s = fields(v.scores);
-  if (v.step !== "podium" || !s || (v.from !== 1 && v.from !== 4)) return null;
-  const { green, purple, orange, pink } = s;
-  if (![green, purple, orange, pink].every(isScore)) return null;
-  const scores = { green, purple, orange, pink } as HouseScores;
-  return { kind: "results", step: "podium", scores, from: v.from };
+  const rows = parseRows(v.rows);
+  if (v.step !== "podium" || !rows || (v.from !== 1 && v.from !== 4)) {
+    return null;
+  }
+  return { kind: "results", step: "podium", rows, from: v.from };
 }
 
 export function parseTransition(value: unknown): Transition | null {
@@ -102,15 +103,14 @@ export function isRest(scene: Scene): scene is RestScene {
 /** Rows written before scenes existed hold only `{ mode: "match" | "idle" }`. */
 export function parseBoardConfig(value: unknown): BoardConfig {
   const v = fields(value);
+  const lastRest = v?.rest === "closing" ? "closing" : "idle";
   const scene = parseScene(v?.scene) ?? {
-    kind: v?.mode === "idle" ? "idle" : "match",
+    kind: v?.mode === "idle" ? lastRest : "match",
   };
   return {
     scene,
     transition: parseTransition(v?.transition) ?? FADE,
-    rest: isRest(scene)
-      ? scene
-      : { kind: v?.rest === "closing" ? "closing" : "idle" },
+    rest: isRest(scene) ? scene : { kind: lastRest },
   };
 }
 
@@ -124,15 +124,15 @@ export function boardConfigValue({ scene, transition, rest }: BoardConfig) {
   };
 }
 
-/** Same key = same picture; the board only transitions when it changes. */
+/** Same key = same picture. */
 export function sceneKey(scene: Scene): string {
   if (scene.kind === "backdrop") {
     return `${scene.event}:${scene.pair.a}:${scene.pair.b}`;
   }
   if (scene.kind === "results") {
-    return scene.step === "intro"
-      ? "results:intro"
-      : `results:${scene.from}:${HOUSE_ORDER.map((h) => scene.scores[h]).join(":")}`;
+    if (scene.step === "intro") return "results:intro";
+    const rows = [...scene.rows].sort((a, b) => a.slot - b.slot);
+    return `results:${rows.map((r) => `${r.slot}.${r.house}.${r.rank}.${r.score}`).join(":")}`;
   }
   return scene.kind;
 }

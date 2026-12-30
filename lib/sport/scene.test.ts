@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { standings } from "./results";
 import {
   boardConfigValue,
   FADE,
@@ -41,35 +42,35 @@ describe("parseScene", () => {
 });
 
 describe("results scene", () => {
+  const rows = standings({ green: 11, purple: 8, orange: 11, pink: 17 });
   const podium = {
     kind: "results",
     step: "podium",
-    scores: { green: 11, purple: 8, orange: 11, pink: 17 },
+    rows: [rows[0]],
     from: 1,
   } as const;
 
-  it("accepts both cues", () => {
-    expect(parseScene(podium)).toEqual(podium);
-    expect(parseScene({ kind: "results", step: "intro" })).toEqual({
-      kind: "results",
-      step: "intro",
+  it("accepts the title, the empty stage and partial reveals", () => {
+    const intro = { kind: "results", step: "intro" };
+    expect(parseScene(intro)).toEqual(intro);
+    expect(parseScene({ ...podium, rows: [] })).toEqual({
+      ...podium,
+      rows: [],
     });
+    expect(parseScene(podium)).toEqual(podium);
   });
 
-  it("drops scores from the intro so they can't leak early", () => {
+  it("drops rows from the title so results can't leak early", () => {
     expect(parseScene({ ...podium, step: "intro" })).toEqual({
       kind: "results",
       step: "intro",
     });
   });
 
-  it("rejects missing or invalid scores", () => {
-    const { scores } = podium;
+  it("rejects invalid scenes", () => {
     for (const bad of [
-      { ...podium, scores: undefined },
-      { ...podium, scores: { ...scores, pink: "17" } },
-      { ...podium, scores: { ...scores, pink: -1 } },
-      { ...podium, scores: { green: 1, purple: 2, orange: 3 } },
+      { ...podium, rows: undefined },
+      { ...podium, rows: [{ ...rows[0], score: -1 }] },
       { ...podium, from: 2 },
       { ...podium, step: "other" },
     ]) {
@@ -77,14 +78,21 @@ describe("results scene", () => {
     }
   });
 
-  it("gives each cue and score line its own key", () => {
-    const keys = [
-      sceneKey({ kind: "results", step: "intro" }),
-      sceneKey(podium),
-      sceneKey({ ...podium, from: 4 }),
-      sceneKey({ ...podium, scores: { ...podium.scores, pink: 18 } }),
-    ];
-    expect(new Set(keys).size).toBe(4);
+  it("keys on what is revealed, whatever the order", () => {
+    const key = (r: typeof rows) => sceneKey({ ...podium, rows: r });
+    expect(key([])).not.toBe(key([rows[0]]));
+    expect(key([rows[0], rows[1]])).toBe(key([rows[1], rows[0]]));
+    expect(key([rows[0]])).not.toBe(key([{ ...rows[0], score: 18 }]));
+  });
+
+  it("falls back to the last holding screen when the row is unreadable", () => {
+    expect(
+      parseBoardConfig({
+        mode: "idle",
+        rest: "closing",
+        scene: { kind: "results", step: "podium", scores: {} },
+      }).scene,
+    ).toEqual({ kind: "closing" });
   });
 });
 

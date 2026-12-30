@@ -52,11 +52,11 @@ screen change; **On air** shows what the hall is seeing.
 - **กีฬาทั่วไป** — follows the open match. The dot is grey (Inactive) until a
   match exists, and the scene can't be sent before then. When the match ends
   the result holds for 30 s and the board rests on the Idle screen.
-- **ประกาศคะแนนรวม** — two cues. Send **1. หน้าเปิด** first; the console then
-  lines up **2. อันดับ 1–4**, which reveals the houses with medals when sent.
-  Scores start from the recorded totals and can be overridden for the screen
-  only. Equal scores share a rank and medal. To replay the reveal, send the
-  first cue again, then the second.
+- **ประกาศคะแนนรวม** — press the big button step by step: the title, the four
+  covered columns, then one rank per press (**เปิดอันดับ …**, first to fourth or
+  fourth to first). The Settings panel can also open or hide any single rank.
+  Only opened ranks leave the console. Scores start from the recorded totals and
+  can be overridden for the screen only; equal scores share a rank and medal.
 - **Closing-day sports** — one backdrop per sport. Set which house plays which
   first; the board shows only those two.
 

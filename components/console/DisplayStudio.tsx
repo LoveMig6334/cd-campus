@@ -27,7 +27,12 @@ import {
   PREVIEW_SHOW,
   type PreviewShow,
 } from "@/lib/sport/previewMessage";
-import { readScore, standings, type HouseScores } from "@/lib/sport/results";
+import {
+  readScore,
+  standings,
+  type HouseScores,
+  type Standing,
+} from "@/lib/sport/results";
 import { SPORTS } from "@/lib/sport/rules";
 import {
   FADE,
@@ -42,6 +47,7 @@ import {
 } from "@/lib/sport/scene";
 import { cn } from "@/lib/cn";
 import { BoardMonitor } from "@/components/console/BoardMonitor";
+import { useTypedScores } from "@/components/console/useTypedScores";
 import { Badge, Button, HouseDot, Panel } from "@/components/console/ui";
 import { ClosingArt } from "@/components/scoreboard/backdrop/ClosingScreen";
 import { ResultsIntro } from "@/components/scoreboard/backdrop/ResultsScreen";
@@ -100,7 +106,11 @@ const eventName = (id: BackdropId) => {
 function sceneName(scene: Scene): string {
   if (isRest(scene)) return REST_TH[scene.kind];
   if (scene.kind === "match") return "กีฬาทั่วไป";
-  if (scene.kind === "results") return `คะแนนรวม · ${STEP_TH[scene.step]}`;
+  if (scene.kind === "results") {
+    return scene.step === "intro"
+      ? `คะแนนรวม · ${STEP_TH.intro}`
+      : `คะแนนรวม · เปิดแล้ว ${scene.rows.length}/4 สี`;
+  }
   const { a, b } = scene.pair;
   return `${eventName(scene.event)} · ${HOUSE_TH[a]} พบ ${HOUSE_TH[b]}`;
 }
@@ -129,12 +139,7 @@ export function DisplayStudio({
   const [revealFrom, setRevealFrom] = useState<1 | 4>(
     opening.kind === "results" && opening.step === "podium" ? opening.from : 1,
   );
-  // Scores the operator typed over the recorded ones, as text.
-  const [typed, setTyped] = useState<Partial<Record<House, string>>>(
-    opening.kind === "results" && opening.step === "podium"
-      ? textScores(opening.scores)
-      : {},
-  );
+  const [typed, setTyped] = useTypedScores();
   const [transition, setTransition] = useState<Transition>(board.transition);
   const [error, setError] = useState<string | null>(null);
   const [pending, startSending] = useTransition();
@@ -142,13 +147,43 @@ export function DisplayStudio({
   const previewRef = useRef<HTMLIFrameElement>(null);
 
   const pairFor = (id: BackdropId) => pairs[id] ?? DEFAULT_PAIR;
-  const scoreText = { ...textScores(official), ...typed };
+  // Results: columns already open on the board, and the one a press opens next.
+  const liveRows =
+    board.scene.kind === "results" && board.scene.step === "podium"
+      ? board.scene.rows
+      : null;
+  const scoreText = {
+    ...textScores(official),
+    ...Object.fromEntries(
+      (liveRows ?? []).map((row) => [row.house, String(row.score)]),
+    ),
+    ...typed,
+  };
   const scores = readScores(scoreText);
-  const badScores = choice === "results" && step === "podium" && !scores;
+  const table = scores ? standings(scores) : null;
+  const badScores = choice === "results" && step === "podium" && !table;
+  const isOpen = (slot: number) =>
+    liveRows?.some((row) => row.slot === slot) ?? false;
+  const next = liveRows
+    ? (revealFrom === 1 ? table : table && [...table].reverse())?.find(
+        (row) => !isOpen(row.slot),
+      )
+    : undefined;
+  const podiumWith = (rows: Standing[]): ResultsScene => ({
+    kind: "results",
+    step: "podium",
+    rows,
+    from: revealFrom,
+  });
   const results: ResultsScene =
-    step === "podium" && scores
-      ? { kind: "results", step, scores, from: revealFrom }
+    step === "podium" && table
+      ? podiumWith(
+          liveRows
+            ? table.filter((row) => isOpen(row.slot) || row === next)
+            : [],
+        )
       : { kind: "results", step: "intro" };
+  const revealing = choice === "results" && step === "podium" && !!liveRows;
   const draft: Scene =
     choice === "results"
       ? results
@@ -180,12 +215,11 @@ export function DisplayStudio({
     };
   }, []);
 
-  function show(rehearse?: PreviewShow["rehearse"]) {
-    const msg: PreviewShow = {
-      type: PREVIEW_SHOW,
-      scene: drawn(draft),
-      rehearse,
-    };
+  function show(
+    rehearse?: PreviewShow["rehearse"],
+    scene: Scene = drawn(draft),
+  ) {
+    const msg: PreviewShow = { type: PREVIEW_SHOW, scene, rehearse };
     previewRef.current?.contentWindow?.postMessage(msg, window.location.origin);
   }
   const showRef = useRef(show);
@@ -272,9 +306,21 @@ export function DisplayStudio({
               {pending
                 ? "กำลังส่ง…"
                 : onAir
-                  ? "อยู่บนจอแล้ว"
-                  : "ยืนยัน ส่งขึ้นจอ"}
+                  ? revealing
+                    ? "เปิดครบแล้ว"
+                    : "อยู่บนจอแล้ว"
+                  : revealing
+                    ? next
+                      ? `เปิดอันดับ ${next.rank}`
+                      : "แก้คะแนนบนจอ"
+                    : "ยืนยัน ส่งขึ้นจอ"}
             </span>
+            {revealing && next && !pending && (
+              <span className="text-[13px] opacity-80">
+                สี{HOUSE_TH[next.house]} {next.score.toLocaleString("en-US")}{" "}
+                คะแนน
+              </span>
+            )}
           </Button>
           <p role="status" className="text-[13px] text-red-600 empty:hidden">
             {error}
@@ -381,10 +427,24 @@ export function DisplayStudio({
               edited={HOUSE_ORDER.some(
                 (h) => scoreText[h] !== String(official[h]),
               )}
-              onReset={() => setTyped({})}
-              scores={scores}
+              onReset={() => setTyped(liveRows ? textScores(official) : {})}
+              table={table}
               from={revealFrom}
               onFrom={setRevealFrom}
+              isOpen={liveRows && isOpen}
+              pending={pending}
+              onToggle={(slot) =>
+                table &&
+                send(
+                  podiumWith(
+                    table.filter((row) =>
+                      row.slot === slot ? !isOpen(slot) : isOpen(row.slot),
+                    ),
+                  ),
+                  transition,
+                )
+              }
+              onPreviewAll={() => table && show(undefined, podiumWith(table))}
             />
           ) : draft.kind === "match" ? (
             <MatchSettings
@@ -602,9 +662,13 @@ function ResultsSettings({
   onText,
   edited,
   onReset,
-  scores,
+  table,
   from,
   onFrom,
+  isOpen,
+  pending,
+  onToggle,
+  onPreviewAll,
 }: {
   step: ResultsScene["step"];
   onStep: (step: ResultsScene["step"]) => void;
@@ -614,11 +678,15 @@ function ResultsSettings({
   edited: boolean;
   onReset: () => void;
   /** Null while a field isn't a whole number. */
-  scores: HouseScores | null;
+  table: Standing[] | null;
   from: 1 | 4;
   onFrom: (from: 1 | 4) => void;
+  /** Null until the columns are on air. */
+  isOpen: ((slot: number) => boolean) | null;
+  pending: boolean;
+  onToggle: (slot: number) => void;
+  onPreviewAll: () => void;
 }) {
-  const table = scores ? standings(scores) : null;
   const tied = table !== null && new Set(table.map((s) => s.rank)).size < 4;
   return (
     <div className="grid gap-4">
@@ -634,6 +702,40 @@ function ResultsSettings({
           </Toggle>
         ))}
       </div>
+      {isOpen && table && (
+        <div role="group" aria-label="เปิดทีละอันดับ" className="grid gap-2">
+          <span className="text-[13px] font-medium text-gray-700">
+            เปิดทีละอันดับ (ขึ้นจอทันที)
+          </span>
+          {table.map((row) => {
+            const open = isOpen(row.slot);
+            return (
+              <div
+                key={row.house}
+                className="flex items-center gap-2 text-[14px]"
+              >
+                <HouseDot hex={HOUSE_HEX[row.house]} />
+                <span className={cn(!open && "text-gray-500")}>
+                  อันดับ {row.rank} · {HOUSE_TH[row.house]}
+                </span>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => onToggle(row.slot)}
+                  className={cn(
+                    "ml-auto w-16 cursor-pointer rounded-lg border py-1.5 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+                    open
+                      ? "border-gray-200 text-gray-600 hover:border-red-400 hover:text-red-600"
+                      : "border-sky text-sky hover:bg-sky-soft",
+                  )}
+                >
+                  {open ? "ซ่อน" : "เปิด"}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
       <fieldset className="grid gap-2">
         <legend className="mb-2 text-[13px] font-medium text-gray-700">
           คะแนนรวม
@@ -658,7 +760,7 @@ function ResultsSettings({
           );
         })}
       </fieldset>
-      {!scores && (
+      {!table && (
         <p role="alert" className="text-[13px] text-red-600">
           ใส่คะแนนเป็นจำนวนเต็มให้ครบทั้ง 4 สี
         </p>
@@ -669,9 +771,14 @@ function ResultsSettings({
         </p>
       )}
       {edited && (
-        <Button variant="ghost" onClick={onReset}>
-          ใช้คะแนนจากระบบ
-        </Button>
+        <div className="grid gap-2">
+          <p className="text-[13px] text-amber-700">
+            คะแนนชุดนี้แก้เอง ไม่ตรงกับในระบบ
+          </p>
+          <Button variant="ghost" onClick={onReset}>
+            ใช้คะแนนจากระบบ
+          </Button>
+        </div>
       )}
       <div role="group" aria-label="ลำดับการเปิด" className="grid gap-2">
         <span className="text-[13px] font-medium text-gray-700">
@@ -690,7 +797,11 @@ function ResultsSettings({
           ))}
         </div>
       </div>
+      <Button variant="ghost" disabled={!table} onClick={onPreviewAll}>
+        ดูผลครบใน Preview
+      </Button>
       <p className="text-[13px] text-gray-500">
+        หน้าอันดับจะขึ้นจอแบบยังไม่เปิดผล แล้วกดเปิดทีละอันดับ
         แก้คะแนนตรงนี้มีผลเฉพาะบนจอ ไม่เปลี่ยนคะแนนในระบบ{" "}
         <Link
           href="/admin/sport/edit"

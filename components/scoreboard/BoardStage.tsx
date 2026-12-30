@@ -77,8 +77,13 @@ export function BoardStage({
   transition: Transition;
   requestKey: string;
 }) {
+  // Ranks open inside the same layer, without a transition.
   const key =
-    scene.kind === "match" ? `match:${match?.id ?? ""}` : sceneKey(scene);
+    scene.kind === "match"
+      ? `match:${match?.id ?? ""}`
+      : scene.kind === "results"
+        ? `results:${scene.step}`
+        : sceneKey(scene);
   const [stage, setStage] = useState<Stage>({
     front: { id: 0, key, scene, match, enterMs: 0 },
     back: null,
@@ -108,7 +113,7 @@ export function BoardStage({
       requestKey,
     });
   } else if (stage.front.match !== match || stage.requestKey !== requestKey) {
-    setStage({ ...stage, front: { ...stage.front, match }, requestKey });
+    setStage({ ...stage, front: { ...stage.front, scene, match }, requestKey });
   }
 
   const { front, back, run } = stage;
@@ -182,11 +187,7 @@ function SceneView({
     return scene.step === "intro" ? (
       <ResultsIntro />
     ) : (
-      <ResultsPodium
-        scores={scene.scores}
-        from={scene.from}
-        startMs={enterMs}
-      />
+      <ResultsPodium rows={scene.rows} startMs={enterMs} />
     );
   }
   if (scene.kind === "closing") return <ClosingScreen now={now} />;
